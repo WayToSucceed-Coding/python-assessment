@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Python Learning Assessment</title>
+
+    <!-- CodeMirror (lightweight, CDN) -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/codemirror.min.css"
+      referrerpolicy="no-referrer"
+    />
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/codemirror.min.js"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.17/mode/python/python.min.js"
+      referrerpolicy="no-referrer"
+    ></script>
+
+    <!-- Pyodide (Python in the browser) -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+
+    <style>
+      /* Simple, responsive two-pane layout */
+      :root {
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --panel-alt: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #2563eb; /* base blue, good on light */
+        --brand-orange: #fb923c;
+        --brand-green: #34d399;
+        --brand-pink: #f472b6;
+        --border: #e5e7eb;
+        --ok: #16a34a;
+        --bad: #dc2626;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      }
+      .navbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.97),
+          rgba(255, 255, 255, 0.97)
+        );
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 8px rgba(2, 6, 23, 0.05);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        background: transparent;
+        border-radius: 6px;
+        padding: 0;
+        border: 1px solid var(--border);
+      }
+      .brand-title {
+        font-weight: 800;
+        letter-spacing: 0.2px;
+      }
+      .brand-subtitle {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .container {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 12px;
+        padding: 12px;
+        height: 100vh;
+      }
+      @media (max-width: 900px) {
+        .container {
+          grid-template-columns: 1fr;
+          grid-auto-rows: max-content;
+          height: auto;
+        }
+      }
+      .panel {
+        background: linear-gradient(180deg, var(--panel), var(--panel-alt));
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        overflow: auto;
+        box-shadow: 0 1px 2px rgba(2, 6, 23, 0.04),
+          0 4px 12px rgba(2, 6, 23, 0.04);
+      }
+      h1 {
+        margin: 0 0 10px 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      h2 {
+        margin: 18px 0 8px 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      label {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      select,
+      button {
+        background: #ffffff;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        width: 100%;
+      }
+      button.primary {
+        background: linear-gradient(180deg, #2563eb, #1d4ed8);
+        border: none;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .spacer {
+        height: 8px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .mcq {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+      }
+      .mcq .q {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      .options {
+        display: grid;
+        gap: 4px;
+      }
+      .explanation {
+        margin-top: 6px;
+        font-size: 13px;
+      }
+      .correct {
+        color: var(--ok);
+      }
+      .incorrect {
+        color: var(--bad);
+      }
+      .editor-shell {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .CodeMirror {
+        height: 360px;
+        font-size: 14px;
+        background: #f8fafc;
+        color: #0b1220;
+      }
+      /* Improve caret and selection visibility */
+      .CodeMirror-cursor {
+        border-left: 2px solid var(--accent) !important;
+      }
+      .cm-s-default .CodeMirror-selected {
+        background: rgba(37, 99, 235, 0.18) !important;
+      }
+      .CodeMirror-gutters {
+        background: #ffffff;
+        border-right: 1px solid var(--border);
+      }
+      .CodeMirror-linenumber {
+        color: #94a3b8;
+      }
+      .outputs {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .out {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        background: #ffffff;
+      }
+      .out h3 {
+        margin: 0 0 6px 0;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        border: 1px solid var(--border);
+        background: #f1f5f9;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 8px 0;
+      }
+
+      /* Accent ribbon and button hover effects */
+      .panel {
+        position: relative;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--brand-orange),
+          var(--brand-green),
+          var(--brand-pink)
+        );
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+        opacity: 0.8;
+      }
+      button:hover {
+        filter: brightness(1.05);
+      }
+      button.primary:hover {
+        box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25) inset;
+      }
+
+      /* Progress bar */
+      .progress {
+        flex: 1;
+        height: 8px;
+        background: #f1f5f9;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      #progressBar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(
+          90deg,
+          var(--brand-orange),
+          var(--brand-green),
+          var(--brand-pink)
+        );
+        transition: width 240ms ease;
+      }
+
+      /* Feedback cards */
+      .out.correct {
+        border-color: rgba(22, 163, 74, 0.35);
+        box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.15) inset;
+      }
+      .out.incorrect {
+        border-color: rgba(220, 38, 38, 0.35);
+        box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.15) inset;
+      }
+
+      /* Question nav */
+      .qnav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .qbtn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #ffffff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .qbtn.active {
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25) inset;
+        border-color: #93c5fd;
+      }
+      .qbtn.done {
+        border-color: rgba(22, 163, 74, 0.5);
+      }
+      .qbtn.code::after {
+        content: "💻";
+        margin-left: 2px;
+        font-size: 12px;
+      }
+
+      /* Read-only regions removed */
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="Company Logo" class="logo" />
+        <div class="brand-text">
+          <div class="brand-title">Python Learning Assessment</div>
+          <div class="brand-subtitle">Practice • Assess • Improve</div>
+        </div>
+      </div>
+    </header>
+    <div class="container">
+      <!-- Left Pane: Module & Controls -->
+      <div class="panel" id="leftPane">
+        <h1>Python Learning Assessment</h1>
+
+        <!-- <label for="moduleSelect">Module</label>
+        <select id="moduleSelect" aria-label="Select a module"></select> -->
+        <!-- <div class="spacer"></div> -->
+        <div class="muted" id="moduleInfo">Loading modules…</div>
+
+        <h2>Progress</h2>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span class="badge"
+            >Q <span id="progressIndex">0</span>/<span id="progressTotal"
+              >0</span
+            ></span
+          >
+          <div class="progress"><div id="progressBar"></div></div>
+        </div>
+
+        <h2>Controls</h2>
+        <div class="row">
+          <button id="skipBtn">Skip</button>
+          <button id="submitBtn" class="primary">Submit</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="row">
+          <button id="prevBtn">Previous</button>
+          <button id="nextBtn">Next</button>
+        </div>
+
+        <h2>Questions</h2>
+        <div id="questionNav" class="qnav"></div>
+      </div>
+
+      <!-- Right Pane: Question area + Editor & Output (conditionally shown) -->
+      <div class="panel" id="rightPane">
+        <div id="questionContainer">
+          <h2 id="questionHeader">Question</h2>
+          <div id="mcqView" style="display: none">
+            <div
+              id="mcqQuestion"
+              style="font-weight: 700; margin-bottom: 6px"
+            ></div>
+            <div id="mcqOptions" class="options"></div>
+            <div
+              id="mcqExplanation"
+              class="explanation muted"
+              style="margin-top: 8px"
+            ></div>
+          </div>
+
+          <div id="codeView" style="display: none">
+            <div id="taskTitle" style="font-weight: 700"></div>
+            <div
+              id="taskDescription"
+              class="muted"
+              style="margin-bottom: 8px"
+            ></div>
+
+            <div class="grid-2" style="align-items: end; margin-bottom: 8px">
+              <div>
+                <label>Editor</label>
+              </div>
+              <div>
+                <!-- Hidden button; submit is handled by left pane 'Submit' -->
+                <button id="runBtn" class="primary" style="display: none">
+                  Run Code
+                </button>
+              </div>
+            </div>
+
+            <div class="editor-shell">
+              <textarea id="editor"></textarea>
+            </div>
+
+            <div class="spacer"></div>
+            <div class="out" id="codeFeedback" style="display: none">
+              <pre id="codeFeedbackText">(submit to run)</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="muted">
+          Tip: Each task expects a function named <code>solution</code> to be
+          defined. Tests call <code>solution(*input)</code> and compare the
+          return value to <code>expected</code>.
+        </div>
+      </div>
+
+      <div id="analysisView" style="display: none">
+        <h2>Analysis</h2>
+        <pre id="analysisContent"></pre>
+      </div>
+    </div>
+
+    <!-- App Logic -->
+    <script src="./script.js"></script>
+  </body>
+</html>
